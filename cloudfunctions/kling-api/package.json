@@ -1,0 +1,11 @@
+{
+  "name": "kling-api",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "latest",
+    "axios": "^0.21.1",
+    "jsonwebtoken": "^8.5.1"
+  }
+}

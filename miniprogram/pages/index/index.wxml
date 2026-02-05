@@ -1,0 +1,47 @@
+<view class="container">
+  <view class="header">
+    <text class="title">疏影</text>
+    <text class="subtitle">让照片开口说话</text>
+  </view>
+
+  <view class="card">
+    <view class="section-title">1. 上传照片</view>
+    <view class="upload-area" bindtap="chooseImage">
+      <image wx:if="{{avatarUrl}}" src="{{avatarUrl}}" mode="aspectFit" class="preview-image"></image>
+      <view wx:else class="placeholder">
+        <text class="icon">+</text>
+        <text class="hint">点击选择人像照片</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="section-title">2. 上传/录制音频</view>
+    <view class="audio-controls">
+      <button class="btn-outline" bindtap="chooseAudio">上传音频文件</button>
+      <!-- 录音功能暂未实现，预留接口 -->
+      <!-- <button class="btn-outline" bindtap="startRecord">开始录音</button> -->
+    </view>
+    <view wx:if="{{audioName}}" class="file-info">
+      <text class="file-name">已选择: {{audioName}}</text>
+    </view>
+  </view>
+
+  <view class="action-area">
+    <button class="btn-primary" bindtap="generateVideo" disabled="{{!avatarUrl || !audioPath || isGenerating}}">
+      {{isGenerating ? '生成中 ' + progressText : '开始生成视频'}}
+    </button>
+    <view class="sub-actions" wx:if="{{isGenerating}}">
+      <text class="status-tip">任务ID: {{taskId}}</text>
+      <text class="status-tip">任务已在后台运行，您可以关闭小程序稍后再来</text>
+      <button class="btn-text" bindtap="clearTask">放弃当前任务</button>
+    </view>
+  </view>
+
+  <view class="result-area" wx:if="{{videoUrl}}">
+    <view class="section-title">生成结果</view>
+    <video src="{{videoUrl}}" show-center-play-btn="{{true}}" show-play-btn="{{true}}" controls></video>
+    <button class="btn-secondary" bindtap="saveVideo">保存到相册</button>
+  </view>
+
+</view>

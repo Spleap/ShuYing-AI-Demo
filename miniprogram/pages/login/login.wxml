@@ -1,0 +1,8 @@
+<view class="container">
+  <view class="title">登录后使用</view>
+  <view class="desc">需要先登录并初始化你的数字人档案</view>
+  <button class="btn" loading="{{loading}}" disabled="{{loading}}" bindtap="handleLogin">微信登录</button>
+  <view style="margin-top: 20px; font-size: 12px; color: #999; text-align: center; padding: 0 20px;">
+    登录即代表您同意本小程序的服务条款与隐私政策。本程序仅用于生成个人数字人视频，严禁用于违法违规用途。
+  </view>
+</view>

@@ -7,11 +7,6 @@ cloud.init({
   env: cloud.DYNAMIC_CURRENT_ENV
 })
 
-// --- 配置 ---
-const ACCESS_KEY = "AQA8GDYKE4nTPAmhgLrdNJ3DkhkenGkd"
-const SECRET_KEY = "DmgdFFdAfJeY4ea4pM9GC8EDnLCmPAkH"
-const BASE_URL = "https://api-beijing.klingai.com/v1/videos/avatar/image2video"
-
 // 生成 JWT Token
 function encode_jwt_token(ak, sk) {
   const payload = {
@@ -24,7 +19,15 @@ function encode_jwt_token(ak, sk) {
 
 exports.main = async (event, context) => {
   const { action, avatarFileID, audioFileID, task_id } = event
-  const token = encode_jwt_token(ACCESS_KEY, SECRET_KEY)
+  const accessKey = process.env.KLING_ACCESS_KEY || ''
+  const secretKey = process.env.KLING_SECRET_KEY || ''
+  const baseUrl = (process.env.KLING_BASE_URL || 'https://api-beijing.klingai.com/v1').replace(/\/+$/, '')
+
+  if (!accessKey || !secretKey) {
+    return { error: true, message: '云函数未配置 KLING_ACCESS_KEY/KLING_SECRET_KEY' }
+  }
+
+  const token = encode_jwt_token(accessKey, secretKey)
   const headers = {
     "Content-Type": "application/json",
     "Authorization": `Bearer ${token}`
@@ -53,16 +56,22 @@ exports.main = async (event, context) => {
       // 3. 调用 Kling API 提交
       const payload = {
         image: imageBase64,
-        sound_file: audioBase64,
-        mode: "std",
-        prompt: "A person is speaking naturally."
+        sound_file: audioBase64
       }
 
       // 设置短超时，反正只是提交任务，很快的
-      const apiRes = await axios.post(BASE_URL, payload, { headers, timeout: 10000 })
+      const apiRes = await axios.post(`${baseUrl}/videos/avatar/image2video`, payload, {
+        headers,
+        timeout: 10000,
+        validateStatus: () => true
+      })
       
+      if (apiRes.status !== 200) {
+        return { error: true, message: typeof apiRes.data === 'string' ? apiRes.data : JSON.stringify(apiRes.data) }
+      }
+
       if (apiRes.data.code !== 0) {
-        return { error: true, message: apiRes.data.message }
+        return { error: true, message: JSON.stringify(apiRes.data) }
       }
 
       // 立即返回任务ID，让前端去慢慢轮询
@@ -89,11 +98,15 @@ exports.main = async (event, context) => {
   // ----------------------------------------------------------------
   else if (action === 'checkStatus') {
     try {
-      const url = `${BASE_URL}/${task_id}`
-      const apiRes = await axios.get(url, { headers, timeout: 5000 })
+      const url = `${baseUrl}/videos/avatar/image2video/${task_id}`
+      const apiRes = await axios.get(url, { headers, timeout: 5000, validateStatus: () => true })
       
+      if (apiRes.status !== 200) {
+        return { status: 'error', message: typeof apiRes.data === 'string' ? apiRes.data : JSON.stringify(apiRes.data) }
+      }
+
       if (apiRes.data.code !== 0) {
-        return { status: 'failed', message: apiRes.data.message }
+        return { status: 'failed', message: JSON.stringify(apiRes.data) }
       }
       
       const data = apiRes.data.data

@@ -14,6 +14,20 @@ App({
       });
     }
 
-    this.globalData = {};
+    let envVersion = 'develop'
+    try {
+      envVersion = wx.getAccountInfoSync().miniProgram.envVersion || 'develop'
+    } catch (e) {}
+
+    const defaultBaseUrl = envVersion === 'release'
+      ? 'http://106.75.20.174:8000'
+      : 'http://106.75.20.174:8000'
+
+    const overrideBaseUrl = ''
+
+    this.globalData = {
+      envVersion,
+      backendBaseUrl: overrideBaseUrl || defaultBaseUrl
+    }
   }
 });

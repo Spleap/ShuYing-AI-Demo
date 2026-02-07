@@ -1,0 +1,7 @@
+<view class="container">
+  <video wx:if="{{localPath || url}}" class="video" src="{{localPath || url}}" controls autoplay></video>
+  <view wx:if="{{downloading}}" class="status">下载中 {{progress}}%</view>
+  <view wx:if="{{error}}" class="error">{{error}}</view>
+  <button wx:if="{{localPath}}" class="btn" bindtap="saveToAlbum">保存到相册</button>
+  <view wx:if="{{!url && !localPath}}" class="empty">没有视频链接</view>
+</view>

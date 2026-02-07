@@ -1,0 +1,21 @@
+<view class="container">
+  <view class="title">数字人资料</view>
+
+  <view class="card">
+    <view class="card-title">1. 人像照片（可随时更新）</view>
+    <image wx:if="{{avatarPreviewPath}}" class="avatar" src="{{avatarPreviewPath}}" mode="aspectFill"></image>
+    <button class="btn" loading="{{loadingAvatar}}" disabled="{{loadingAvatar}}" bindtap="chooseAvatar">更新照片</button>
+  </view>
+
+  <view class="card">
+    <view class="card-title">2. 音色（可随时更新）</view>
+    <view class="meta" wx:if="{{me && me.voice_id}}">当前 voice_id：{{me.voice_id}}</view>
+    <view class="meta" wx:if="{{me && me.latest_voice_task_id}}">最近任务：{{me.latest_voice_task_status}} / {{me.latest_voice_task_id}}</view>
+    <view class="status" wx:if="{{voiceStatus}}">状态：{{voiceStatus}} {{voiceMessage}}</view>
+    <view class="status success" wx:if="{{me && me.voice_ready && !voiceStatus}}">已配置音色，可直接生成；你也可以随时更新音色。</view>
+    <button class="btn" loading="{{loadingVoice}}" disabled="{{loadingVoice}}" bindtap="chooseVoice">更新录音并复刻音色</button>
+    <button class="btn" wx:if="{{me && !me.voice_ready}}" loading="{{loadingVoice}}" disabled="{{loadingVoice}}" bindtap="bindExistingVoice">我以前已创建过音色（迁移绑定）</button>
+  </view>
+
+  <button class="btn-primary" wx:if="{{me && me.avatar_ready && me.voice_ready}}" bindtap="goGenerate">去生成视频</button>
+</view>

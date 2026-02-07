@@ -1,0 +1,24 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">个人信息</view>
+    <image wx:if="{{avatarPreviewPath}}" class="avatar" src="{{avatarPreviewPath}}" mode="aspectFill"></image>
+    <view class="line">微信ID：{{me.wechat_id}}</view>
+    <view class="line">头像：{{me.avatar_ready ? '已完成' : '未完成'}}</view>
+    <view class="line">音色：{{me.voice_ready ? '已完成' : '未完成'}}</view>
+    <view class="line" wx:if="{{me.voice_id}}">voice_id：{{me.voice_id}}</view>
+    <view class="line" wx:if="{{me.latest_voice_task_id}}">最近音色任务：{{me.latest_voice_task_status}} / {{me.latest_voice_task_id}}</view>
+    <button class="btn" bindtap="goInit">管理头像/音色</button>
+    <button class="btn" wx:if="{{me.voice_ready}}" bindtap="resetVoice">重置音色（重新上传）</button>
+  </view>
+
+  <view class="card">
+    <view class="card-title">联系与帮助</view>
+    <view class="line" style="font-size: 12px; color: #666; margin-bottom: 10px;">如遇到问题或有任何建议，请联系我们。</view>
+    <button class="btn" open-type="contact">联系在线客服</button>
+    <view class="line" style="margin-top: 10px; font-size: 12px; color: #999;">
+      管理员微信号：gsyee070603
+    </view>
+  </view>
+
+  <button class="btn-danger" bindtap="logout">退出登录</button>
+</view>

@@ -1,0 +1,20 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">输入文字</view>
+    <textarea class="input" placeholder="请输入要说的话...（请遵守相关法律法规，禁止生成违法违规内容）" maxlength="500" value="{{text}}" bindinput="handleInput"></textarea>
+    <button class="btn" loading="{{generating}}" disabled="{{generating}}" bindtap="generate">生成视频</button>
+  </view>
+
+  <view class="card">
+    <view class="card-title">历史记录</view>
+    <view wx:if="{{history.length === 0}}" class="empty">暂无记录</view>
+    <view wx:for="{{history}}" wx:key="task_id" class="item">
+      <view class="line1">状态：{{item.status}} {{item.message}}</view>
+      <view class="line2">{{item.text}}</view>
+      <view class="actions" wx:if="{{item.video_url}}">
+        <button size="mini" bindtap="openVideo" data-url="{{item.video_url}}">打开</button>
+        <button size="mini" bindtap="downloadVideo" data-url="{{item.video_url}}">下载</button>
+      </view>
+    </view>
+  </view>
+</view>

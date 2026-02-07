@@ -1,20 +1,20 @@
 # 疏影 (ShuYing) - 小程序工程说明文档
 
-> **内部文档**：本项目为接入 Kling AI (可灵) 数字人生成能力的微信小程序 Demo 工程。本文档用于指导技术团队进行本地环境搭建、调试以及上线部署。
+> **内部文档**：本项目为「微信小程序前端 + Python 后端」架构的数字人生成工程。小程序通过后端调用 MiniMax（音色复刻/TTS）与 Kling（数字人口播）API，后端只返回生成视频 URL，前端自行下载到本地并播放/保存。
 
 ## 1. 项目架构
 
 *   **前端**：微信小程序原生框架 (WXML/WXSS/JS)。
-*   **后端**：微信云开发 (WeChat Cloud Functions)，运行环境 Node.js 16+。
-*   **核心接口**：Kling AI `image2video` (高可控-人物生成)。
-*   **数据流**：小程序上传素材 -> 云存储 -> 云函数透传 Kling API -> 轮询状态 -> 返回视频 URL。
+*   **后端**：本仓库 `backend/`（FastAPI），负责鉴权、资料上传、任务创建与状态查询。
+*   **云函数（必须）**：`cloudfunctions/wechat-auth` 仅用于在小程序侧安全完成登录签名（不把 shared secret 放到前端）。
+*   **数据流**：小程序上传头像/音频 -> 后端调用第三方 -> 后端返回视频 URL -> 小程序下载到本地播放/保存。
 
 ## 2. 本地开发环境搭建
 
 ### 2.1 前置要求
 *   微信开发者工具 (Stable 1.06+)。
 *   微信小程序账号（需开通云开发）。
-*   Kling AI 账号 (AccessKey / SecretKey)。
+*   本仓库后端可在本地运行（默认 `http://127.0.0.1:8000`）。
 
 ### 2.2 工程导入
 1.  打开微信开发者工具，导入 `WeChatMiniProgram` 目录。
@@ -34,48 +34,54 @@
 3.  **关联目录**：在左侧文件树，右键点击 `cloudfunctions` 文件夹 -> “当前环境” -> 选择刚才创建的环境。
 
 ### 2.4 云函数部署
-核心业务逻辑在 `cloudfunctions/kling-api`，必须部署后才能调用。
+必须部署 `cloudfunctions/wechat-auth`，用于安全登录（不把 shared secret 放在前端）。
 
-1.  **配置密钥**：打开 `cloudfunctions/kling-api/index.js`，填入 Kling API 密钥：
-    ```javascript
-    const ACCESS_KEY = "你的AK"
-    const SECRET_KEY = "你的SK"
-    ```
-2.  **调整超时**：为防止长耗时任务中断，需确保 `config.json` 中 `timeout` 为 **60** 秒（已预置）。
-3.  **上传部署**：
-    *   右键 `cloudfunctions/kling-api` 文件夹。
-    *   选择 **“上传并部署：云端安装依赖”**（必须选此项以安装 axios/jsonwebtoken）。
+1.  **配置环境变量**（云函数环境变量或本地调试环境变量）：
+    *   `BACKEND_BASE_URL`：后端地址，如 `http://127.0.0.1:8000`（本地调试云函数时）或公网 HTTPS 域名
+    *   `BACKEND_SHARED_SECRET`：与后端 `APP_SHARED_SECRET` 一致
+2.  **上传部署**：
+    *   右键 `cloudfunctions/wechat-auth` 文件夹
+    *   选择 **“上传并部署：云端安装依赖”**
+
+> `cloudfunctions/kling-api` 已改为无硬编码密钥的形态，但当前小程序主流程不依赖它，可按需使用或忽略。
+
+### 2.5 小程序指向本地后端
+小程序提供了后端地址配置入口：
+*   登录页：可填写并保存后端地址
+*   我的页：可随时修改后端地址
+
+默认开发环境会使用 `http://127.0.0.1:8000`，生产环境请改为你的后端 HTTPS 域名。
 
 ## 3. 业务流程与注意事项
 
 ### 3.1 核心流程
-1.  **素材处理**：
-    *   **图片**：前端通过 `wx.compressImage` 预压缩，减少传输耗时。
-    *   **音频**：前端限制仅允许 `mp3/wav` 格式（绕过 Kling 对 m4a 的兼容性问题）。
-2.  **任务提交**：
-    *   前端调用云函数 `createTask`。
-    *   云函数将文件转为 Base64 并签名，请求 Kling API。
-    *   前端获得 `task_id` 并持久化到本地缓存（`wx.setStorageSync`）。
-3.  **状态轮询**：
-    *   前端采用动态轮询策略（5s -> 20s -> 60s），适应 Kling 3-30 分钟的生成耗时。
-    *   支持“断点续传”：用户关闭小程序再打开，会根据缓存的 `task_id` 继续轮询。
+1.  登录：小程序调用云函数 `wechat-auth` 换取后端 `access_token`。
+2.  初始化：
+    *   上传头像：`POST /v2/profile/avatar`
+    *   上传音频并启动音色复刻：`POST /v2/profile/voice`，轮询 `GET /v2/voice_status/{id}`
+3.  生成视频：
+    *   提交：`POST /v2/generate_video`
+    *   轮询：`GET /v2/video_status/{id}`，拿到 `video_url`
+4.  播放/保存：
+    *   小程序拿到 `video_url` 后先 `downloadFile` 到本地临时文件，再用 `<video>` 播放，避免域名白名单影响
 
 ### 3.2 常见报错排查
 | 错误码/现象 | 原因 | 解决方案 |
 | :--- | :--- | :--- |
 | **-601034 / -501000** | 未开通云开发或未关联环境 | 检查 `app.js` 的 env 设置；确保右键 cloudfunctions 选择了正确环境。 |
-| **-504003 (Timeout)** | 云函数执行超时 | 检查 `config.json` 超时是否为 60s；确认已重新选择“上传并部署”。 |
-| **Audio format invalid** | 音频格式不支持 | Kling 不支持 m4a/aac。前端已做限制，请确保上传标准 mp3/wav。 |
+| **登录失败：云函数未配置 BACKEND_BASE_URL** | 云函数未配置后端地址 | 在云函数环境变量或本地调试环境变量中设置 `BACKEND_BASE_URL`。 |
+| **401/403** | Token 过期或无效 | 小程序会自动清理 token，请重新登录。 |
+| **视频无法在线播放** | 视频域名未加入小程序合法域名 | 走“下载本地播放”即可规避；生产环境仍建议补齐域名白名单。 |
 
 ## 4. 上线部署流程
 
 ### 4.1 准备工作
 *   确认 `app.js` 中的 `env` 已切换为生产环境 ID（如有区分）。
-*   确认 Kling API Key 有足够的余额/配额。
+*   小程序合法域名配置：后端域名需加入 request/uploadFile/downloadFile 合法域名。
 
 ### 4.2 代码上传
 1.  在微信开发者工具中，点击右上角“上传”。
-2.  填写版本号（如 1.0.0） and 备注（如“数字人生成功能上线”）。
+2.  填写版本号（如 1.0.0）和备注（如“数字人生成功能上线”）。
 
 ### 4.3 提交审核
 1.  登录 [微信公众平台](https://mp.weixin.qq.com)。
@@ -88,4 +94,4 @@
 
 ---
 **维护记录**
-*   2026-02-06: 初始化工程，集成 Kling API，实现长任务断点续传。
+*   2026-02: 小程序前端完成与本仓库 FastAPI 后端对接，生成视频仅回传 URL，前端下载本地播放/保存。
